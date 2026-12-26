@@ -338,7 +338,7 @@
         <div class="hero-badge">
           <span class="hero-badge-dot"></span>
           <span class="hero-badge-icon">${icons.spark}</span>
-          <span>LEGO Education WeDo 2.0 &bull; Авторский каталог</span>
+          <span>Авторский каталог</span>
         </div>
         <h2 class="hero-title">Каталог авторских материалов<br>по <span>робототехнике</span></h2>
         <p class="hero-desc">
@@ -775,7 +775,7 @@
             <div>
               <div class="program-header-tag">
                 ${icons.code}
-                <span>Программа WeDo 2.0</span>
+                <span>Программа</span>
               </div>
               <h3 class="section-title" style="font-size:1.5rem;">${escapeHtml(robot.program.programTitle || robot.name)}</h3>
             </div>
@@ -1059,7 +1059,7 @@
   // Image Lightbox
   window.openImageLightBox = function (imgUrl) {
     modalProgramTitle.textContent = 'Увеличенная схема программы';
-    modalProgramSubtitle.textContent = 'LEGO Education WeDo 2.0';
+    modalProgramSubtitle.textContent = 'Робототехника';
     modalProgramBody.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:center;padding:1rem;">
         <img src="${getSafeImg(imgUrl)}" style="max-width:100%;max-height:75vh;object-fit:contain;border-radius:12px;box-shadow:var(--shadow-lg);">
