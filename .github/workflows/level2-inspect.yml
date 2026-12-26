@@ -15,29 +15,50 @@ jobs:
             data
             assets/assembly2
       - run: |
-          pip install Pillow
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-writer fonts-dejavu-core
+          pip install Pillow pymupdf lxml
       - run: |
           python - <<'PY'
           from pathlib import Path
-          import zipfile,json,io
-          from PIL import Image
+          import zipfile,json,subprocess,re,copy,io
+          import fitz
+          from PIL import Image,ImageChops,ImageDraw,ImageFont
+          from lxml import etree as ET
           out=Path('assets/assembly2')
+          out.mkdir(exist_ok=True,parents=True)
           data=json.loads(Path('data/database.js').read_text().split(' = ',1)[1].strip().rstrip(';'))
+          manifest={}
+          thumbs=[]
+          def tags(n,name):return list(n.iter('{*}'+name))
+          def crop(im):
+              box=ImageChops.difference(im,Image.new('RGB',im.size,'white')).convert('L').point(lambda i:255 if i>32 else 0).getbbox()
+              return im.crop(box) if box else None
+          def render(src):
+              subprocess.run(['libreoffice','--headless','--convert-to','pdf','--outdir','/tmp',str(src)],check=True,timeout=140)
+              result=[]
+              with fitz.open('/tmp/'+src.stem+'.pdf') as pdf:
+                  for page in pdf:
+                      pix=page.get_pixmap(matrix=fitz.Matrix(2.4,2.4))
+                      im=crop(Image.frombytes('RGB',(pix.width,pix.height),pix.samples))
+                      result.append(im if im and im.width>95 and im.height>65 else None)
+              return result
           for r in data['robots']:
               n=r['topicNumber']
-              if r['levelNum']!=2 or n not in [6,12,16,17,18,22,23,24,30,32,34,8,11,26,2,3,5,7,9,10,14,15,19,21,28,29]:continue
+              if r['levelNum']!=2 or n not in [2,8,11,12,17,18,22,24,30,32,34]:continue
               z=zipfile.ZipFile(r['instruction']['originalFile'])
+              doc=ET.fromstring(z.read('word/document.xml'))
+              for a in tags(doc,'anchor'):
+                  if int(tags(a,'extent')[0].get('cx'))>10000000 and a.get('behindDoc')=='1':
+                      a.getparent().remove(a)
+              path=Path('/tmp/clear.docx')
+              with zipfile.ZipFile(path,'w') as dst:
+                  for name in z.namelist():
+                      dst.writestr(name,ET.tostring(doc) if name=='word/document.xml' else z.read(name))
               folder=out/str(n)
-              folder.mkdir(exist_ok=True,parents=True)
-              for k in ['word/document.xml','word/_rels/document.xml.rels']:
-                  (folder/Path(k).name).write_bytes(z.read(k))
-              for k in z.namelist():
-                  if k.startswith('word/media/'):
-                      try:
-                          im=Image.open(io.BytesIO(z.read(k)))
-                          im.thumbnail((1300,1100))
-                          im.save(folder/(Path(k).name+'.webp'),quality=92,method=1)
-                      except Exception as e: print(e)
+              folder.mkdir(exist_ok=True)
+              for i,im in enumerate(render(path)):
+                  if im: im.save(folder/(str(i+1)+'.webp'),quality=92,method=2)
           PY
 
       - uses: actions/upload-artifact@v4
