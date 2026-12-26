@@ -59,17 +59,147 @@
   // ==========================================
   // DATA LOADING
   // ==========================================
+  function usePdfDownloads(db) {
+    const sizes = {
+      "level-2-avtomaticheskie-vorota": "1.64 MB",
+      "level-2-baggi": "3.40 MB",
+      "level-2-betmobil": "2.77 MB",
+      "level-2-boevaya-mashina": "7.62 MB",
+      "level-2-cherepakha": "3.97 MB",
+      "level-2-golovastik": "2.27 MB",
+      "level-2-gonochnyy-avtomobil": "2.70 MB",
+      "level-2-katushka": "2.37 MB",
+      "level-2-kombain": "2.40 MB",
+      "level-2-konveyer": "1.19 MB",
+      "level-2-kuznechik": "1.38 MB",
+      "level-2-lunokhod": "3.04 MB",
+      "level-2-lyagushka": "3.42 MB",
+      "level-2-maylo": "1.90 MB",
+      "level-2-pauk": "1.35 MB",
+      "level-2-ptenets-v-gnezde": "2.70 MB",
+      "level-2-ptitsa": "4.29 MB",
+      "level-2-remennaya-peredacha": "1.69 MB",
+      "level-2-robot-ekspeditor": "5.39 MB",
+      "level-2-samosval": "3.87 MB",
+      "level-2-seysmoplatforma": "2.76 MB",
+      "level-2-shlagbaum": "2.74 MB",
+      "level-2-shlyuz": "2.74 MB",
+      "level-2-sobaka": "3.60 MB",
+      "level-2-spirograf": "1.75 MB",
+      "level-2-sputnik": "1.26 MB",
+      "level-2-storozh": "0.99 MB",
+      "level-2-tom-i-dzheri": "4.45 MB",
+      "level-2-tyagach": "3.21 MB",
+      "level-2-udochka": "4.19 MB",
+      "level-2-ulitka": "0.38 MB",
+      "level-2-utka": "1.87 MB",
+      "level-2-ventilyator": "0.67 MB",
+      "level-2-vertolet": "4.88 MB",
+      "level-2-vilochnyy-pogruzchik": "1.51 MB",
+      "level-2-zmeya": "5.30 MB",
+      "level-3-benzopila": "8.20 MB",
+      "level-3-betmobil": "8.16 MB",
+      "level-3-bolotokhod": "3.82 MB",
+      "level-3-evakuator": "3.99 MB",
+      "level-3-gidroplan-lun": "2.82 MB",
+      "level-3-gumanoid": "1.95 MB",
+      "level-3-igra-bilka": "2.39 MB",
+      "level-3-istrebitel": "5.72 MB",
+      "level-3-kanatnaya-doroga": "4.26 MB",
+      "level-3-karusel": "4.17 MB",
+      "level-3-kosmicheskiy-korabl": "1.00 MB",
+      "level-3-krab": "0.66 MB",
+      "level-3-lev": "3.59 MB",
+      "level-3-lift": "2.00 MB",
+      "level-3-lisa": "3.44 MB",
+      "level-3-lodka": "2.53 MB",
+      "level-3-lyagushka": "2.49 MB",
+      "level-3-medved": "4.33 MB",
+      "level-3-neftyanoy-nasos": "7.59 MB",
+      "level-3-parovoz": "5.06 MB",
+      "level-3-pauk": "4.27 MB",
+      "level-3-podvesnoy-kosmicheskiy-korabl": "0.99 MB",
+      "level-3-radar": "1.50 MB",
+      "level-3-robo-ruka": "2.40 MB",
+      "level-3-shagayushchiy-robot": "2.56 MB",
+      "level-3-shkatulka": "1.87 MB",
+      "level-3-skorpion": "3.31 MB",
+      "level-3-tesla": "4.02 MB",
+      "level-3-tokarnyy-stanok": "2.61 MB",
+      "level-3-trolleybus": "4.09 MB",
+      "level-3-ulitka": "2.52 MB",
+      "level-3-velotrenazher": "3.86 MB",
+      "level-3-vezdekhod": "2.72 MB",
+      "level-3-vnedorozhnik": "2.75 MB",
+      "level-3-volchok": "2.60 MB",
+      "level-3-vratar": "4.10 MB",
+      "level-3-zayats": "1.50 MB",
+      "level-4-agrorobot": "6.08 MB",
+      "level-4-batiskaf": "6.21 MB",
+      "level-4-boevoy-robot": "11.83 MB",
+      "level-4-droydeka": "4.61 MB",
+      "level-4-gonochnyy-transport": "9.93 MB",
+      "level-4-gruzovik": "4.09 MB",
+      "level-4-gruzovoy-kosmicheskiy-korabl": "9.56 MB",
+      "level-4-inoplanetnyy-robot": "4.05 MB",
+      "level-4-kombain": "7.73 MB",
+      "level-4-konvertoplan": "9.95 MB",
+      "level-4-kosmicheskiy-lift": "8.79 MB",
+      "level-4-kvadrokopter": "6.67 MB",
+      "level-4-mezhzvezdnyy-korabl": "10.49 MB",
+      "level-4-motobayk": "3.93 MB",
+      "level-4-parazaurolof": "9.50 MB",
+      "level-4-pleziozavr": "9.78 MB",
+      "level-4-podemnyy-kran": "10.12 MB",
+      "level-4-poezd-na-magnitnoy-podushke": "11.41 MB",
+      "level-4-poezd": "8.10 MB",
+      "level-4-poiskovyy-vezdekhod": "8.54 MB",
+      "level-4-portovyy-transportyor": "6.74 MB",
+      "level-4-robot-4-at-at": "11.18 MB",
+      "level-4-robot-bokser": "8.72 MB",
+      "level-4-robot-khudozhnik": "7.31 MB",
+      "level-4-robot-pomoshchnik": "6.65 MB",
+      "level-4-robot-r2": "11.10 MB",
+      "level-4-robot-sprint": "9.50 MB",
+      "level-4-robot-zashchitnik": "7.99 MB",
+      "level-4-shattl": "6.28 MB",
+      "level-4-spasatelnyy-vertolet": "6.88 MB",
+      "level-4-stegozavr": "10.49 MB",
+      "level-4-tank": "8.63 MB",
+      "level-4-teleskopicheskiy-pogruzchik": "7.28 MB",
+      "level-4-tritseratops": "10.56 MB",
+      "level-4-uborochnaya-mashina": "8.15 MB",
+      "level-4-vertolyot-k2": "9.69 MB"
+};
+    for (const robot of db.robots) {
+      const file = robot.instruction;
+      if (file && sizes[robot.id]) {
+        file.originalFile = 'pdf-downloads/' + robot.id + '.pdf';
+        file.fileName = file.fileName.replace(/\.docx$/i, '.pdf');
+        file.fileType = 'pdf';
+        file.fileSize = sizes[robot.id];
+      }
+      if (robot.program?.originalFile?.toLowerCase().endsWith('.docx')) {
+        robot.program.originalFile = 'pdf-downloads/' + robot.program.originalFile.replace(/\.docx$/i, '.pdf');
+      }
+    }
+    for (const level of db.levels) {
+      if (level.codeDoc) level.codeDoc = level.codeDoc.replace(/\.docx$/i, '.pdf');
+    }
+    return db;
+  }
+
   async function loadDatabase() {
     try {
       if (window.DATABASE_DATA && window.DATABASE_DATA.robots) {
-        state.database = window.DATABASE_DATA;
+        state.database = usePdfDownloads(window.DATABASE_DATA);
         console.log('Database loaded from window.DATABASE_DATA:', state.database.totalRobots, 'robots');
         handleRouting();
         return;
       }
       const response = await fetch('data/database.json');
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      state.database = await response.json();
+      state.database = usePdfDownloads(await response.json());
       console.log('Database loaded via fetch:', state.database.totalRobots, 'robots');
       handleRouting();
     } catch (err) {
@@ -432,7 +562,7 @@
               ${icons.eye} Открыть код
             </button>
             ${isDownloadable(prog.originalFile) ? `
-              <button class="btn-secondary btn-icon-only" onclick="window.downloadResource('${prog.originalFile}', '${escapeHtml(prog.originalFile.split('/').pop())}')" title="Скачать DOCX">
+              <button class="btn-secondary btn-icon-only" onclick="window.downloadResource('${prog.originalFile}', '${escapeHtml(prog.originalFile.split('/').pop())}')" title="Скачать PDF">
                 ${icons.download}
               </button>
             ` : ''}
@@ -652,7 +782,7 @@
             ${isDownloadable(robot.program.originalFile) ? `
               <button class="btn-primary btn-program"
                       onclick="window.downloadResource('${robot.program.originalFile}', '${escapeHtml(robot.program.originalFile.split('/').pop())}')">
-                ${icons.download} Скачать сборник программ
+                ${icons.download} Скачать сборник программ (PDF)
               </button>
             ` : ''}
           </div>
@@ -841,7 +971,7 @@
         ${isDownloadable(prog.originalFile) ? `
           <button class="btn-primary btn-program" style="padding:0.55rem 1.25rem;flex:0;"
                   onclick="window.downloadResource('${prog.originalFile}', '${escapeHtml(prog.originalFile.split('/').pop())}')">
-            ${icons.download} Скачать DOCX
+            ${icons.download} Скачать PDF
           </button>
         ` : ''}
       </div>
@@ -938,16 +1068,15 @@
     programModal.classList.add('active');
   };
 
-  // Download Trigger
-  // Note: GitHub Pages does not set Content-Disposition headers, so
-  // `<a download>` is blocked by browsers for cross-origin or no-header responses.
-  // We use window.open() so the browser handles the file natively (download dialog).
+  // Resolve files against the page directory, including when opened as index.html.
   window.downloadResource = function (filePath, fileName) {
     if (!filePath) return;
-    // Build absolute URL to avoid any base-path issues
-    const baseUrl = window.location.origin + window.location.pathname.replace(/\/#.*$/, '').replace(/#.*$/, '');
-    const absUrl = encodeURI(filePath.startsWith('http') ? filePath : baseUrl + '/' + filePath);
-    window.open(absUrl, '_blank');
+    const link = document.createElement('a');
+    link.href = new URL(filePath, document.baseURI).href;
+    link.download = fileName || filePath.split('/').pop();
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
 
   // Escape HTML
