@@ -1,0 +1,22 @@
+name: Level 2 document check
+on:
+  push:
+    paths: ['.github/workflows/level2-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Схемы/4-5
+      - run: |
+          python - <<'PY'
+          import zipfile,glob,xml.etree.ElementTree as ET
+          for f in glob.glob('Схемы/4-5/*.docx'):
+            d=ET.fromstring(zipfile.ZipFile(f).read('word/document.xml'))
+            for x in d.iter(): x.tag=x.tag.split('}')[-1]
+            print(f, ' '.join(''.join(i.text or '' for i in p.iter('t'))[:10]+''.join('I' if i.tag=='inline' else 'A' for i in p.iter() if i.tag in ['inline','anchor']) for p in d.find('body')).strip()[:250])
+          PY
