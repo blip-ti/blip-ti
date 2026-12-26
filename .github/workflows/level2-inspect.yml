@@ -15,134 +15,31 @@ jobs:
             data
             assets/assembly2
       - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends libreoffice-writer fonts-dejavu-core
-          pip install Pillow pymupdf lxml
+          pip install Pillow
       - run: |
           python - <<'PY'
           from pathlib import Path
-          import zipfile,json,subprocess,re,copy,io
-          import fitz
-          from PIL import Image,ImageChops,ImageDraw,ImageFont
-          from lxml import etree as ET
+          import zipfile,json,io
+          from PIL import Image
           out=Path('assets/assembly2')
-          out.mkdir(exist_ok=True,parents=True)
           data=json.loads(Path('data/database.js').read_text().split(' = ',1)[1].strip().rstrip(';'))
-          manifest={}
-          thumbs=[]
-          def tags(n,name):return list(n.iter('{*}'+name))
-          def crop(im):
-              box=ImageChops.difference(im,Image.new('RGB',im.size,'white')).convert('L').point(lambda i:255 if i>32 else 0).getbbox()
-              return im.crop(box) if box else None
-          def render(src):
-              subprocess.run(['libreoffice','--headless','--convert-to','pdf','--outdir','/tmp',str(src)],check=True,timeout=140)
-              result=[]
-              with fitz.open('/tmp/'+src.stem+'.pdf') as pdf:
-                  for page in pdf:
-                      pix=page.get_pixmap(matrix=fitz.Matrix(2.4,2.4))
-                      im=crop(Image.frombytes('RGB',(pix.width,pix.height),pix.samples))
-                      result.append(im if im and im.width>95 and im.height>65 else None)
-              return result
-          def panels(z,drawings):
-              w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
-              wp='{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}'
-              doc=ET.fromstring(z.read('word/document.xml'))
-              body=doc.find(w+'body')
-              body.clear()
-              for i,dr in enumerate(drawings):
-                  p=ET.SubElement(body,w+'p')
-                  if i:ET.SubElement(ET.SubElement(p,w+'pPr'),w+'pageBreakBefore')
-                  node=copy.deepcopy(dr)
-                  a=node[0]
-                  a.tag=wp+'inline'
-                  a.attrib.clear()
-                  for c in list(a):
-                      if ET.QName(c).localname not in ['extent','docPr','cNvGraphicFramePr','graphic']:a.remove(c)
-                  ET.SubElement(p,w+'r').append(node)
-              sect=ET.SubElement(body,w+'sectPr')
-              ET.SubElement(sect,w+'pgSz',{w+'w':'18000',w+'h':'19000'})
-              ET.SubElement(sect,w+'pgMar',{w+k:'250' for k in ['left','right','top','bottom','header','footer','gutter']})
-              path=Path('/tmp/panels.docx')
-              with zipfile.ZipFile(path,'w') as dst:
-                  for name in z.namelist():
-                      dst.writestr(name,ET.tostring(doc) if name=='word/document.xml' else z.read(name))
-              return render(path)
-          def combine(n,ims):
-              result=Image.new('RGB',(1500,1300),'white')
-              d=ImageDraw.Draw(result)
-              d.text((25,10),str(n),font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',112),fill='black')
-              top=ims[0]
-              top=top.resize((int(top.width*min(1080/top.width,450/top.height)),int(top.height*min(1080/top.width,450/top.height))),Image.Resampling.LANCZOS)
-              result.paste(top,(210,25))
-              y=top.height+60
-              k=len(ims)-1
-              for j,im in enumerate(ims[1:]):
-                  s=min((1450/k-10)/im.width,(1270-y)/im.height)
-                  im=im.resize((int(im.width*s),int(im.height*s)),Image.Resampling.LANCZOS)
-                  result.paste(im,(int(25+(j+.5)*1450/k-im.width/2),y+(1270-y-im.height)//2))
-              return result
           for r in data['robots']:
-              if r['levelNum']!=2:continue
               n=r['topicNumber']
-              src=Path(r['instruction']['originalFile'])
-              z=zipfile.ZipFile(src)
-              doc=ET.fromstring(z.read('word/document.xml'))
-              dr=tags(doc,'drawing')
-              starts=[i for i,x in enumerate(dr) if i and tags(x,'inline') and re.search(r'\d\s*[xхXХ×]', ''.join(t.text or '' for t in tags(x,'t')))]
-              pages=[]
-              mode='original'
-              if n in [1,2,3,5,7,8,9,10,11,14,15,19,21,26,28,29]:
-                  imgs=panels(z,dr)
-                  ends=starts[1:]+[len(dr)]
-                  print('PANELS',n,len(dr),len(imgs),starts,[i for i,m in enumerate(imgs) if m is None],flush=True)
-                  if starts and len(imgs)==len(dr) and all(any(imgs[a+1:b]) and imgs[a] for a,b in zip(starts,ends)):
-                      pages=[combine(j,[m for m in imgs[a:b] if m]) for j,(a,b) in enumerate(zip(starts,ends),1)]
-                      mode='step'
-                  del imgs
-              if not pages:
-                  if n in [4,13,20,25,27,31,33,35,36]:
-                      mode='original-images'
-                      rel={x.get('Id'):x.get('Target') for x in ET.fromstring(z.read('word/_rels/document.xml.rels'))}
-                      for x in dr[1:]:
-                          for b in tags(x,'blip'):
-                              key=b.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed')
-                              if key:
-                                  im=Image.open(io.BytesIO(z.read('word/'+rel[key]))).convert('RGBA')
-                                  flat=Image.new('RGB',im.size,'white')
-                                  flat.paste(im,mask=im.getchannel('A'))
-                                  flat.thumbnail((1700,1800))
-                                  pages.append(flat)
-                  else:
-                      pages=[m for m in render(src) if m]
-              folder=out/r['id']
-              folder.mkdir(exist_ok=True)
-              names=[]
-              for j,m in enumerate(pages,1):
-                  m.thumbnail((1900,2200),Image.Resampling.LANCZOS)
-                  path=folder/(str(j)+'.webp')
-                  m.save(path,quality=91,method=3)
-                  names.append(str(path))
-              print('MODEL',n,mode,len(names),flush=True)
-              assert names
-              manifest[r['id']]=[r['instruction']['pages'][0]]+names
-              row=Image.new('RGB',(660,125),'#ededed')
-              ImageDraw.Draw(row).text((4,40),str(n),fill='black')
-              for j,m in enumerate((pages+[pages[-1]])[:5]):
-                  m.thumbnail((122,120))
-                  row.paste(m,(30+j*126,2))
-              thumbs.append(row)
-              del pages
-          assert len(manifest)==36
-          (out/'pages.js').write_text('(()=>{const pages='+json.dumps(manifest,ensure_ascii=False)+'; for (const r of window.DATABASE_DATA.robots) if(r.levelNum===2 && pages[r.id]) Object.assign(r.instruction,{pages:pages[r.id],totalPages:pages[r.id].length});})();')
-          for i in range(3):
-              sheet=Image.new('RGB',(1320,750),'white')
-              for j,row in enumerate(thumbs[i*12:i*12+12]):sheet.paste(row,(j%2*660,j//2*125))
-              sheet.save('/tmp/check%d.jpg'%i,quality=80)
+              if r['levelNum']!=2 or n not in [6,12,16,17,18,22,23,24,30,32,34,8,11,26,2,3,5,7,9,10,14,15,19,21,28,29]:continue
+              z=zipfile.ZipFile(r['instruction']['originalFile'])
+              folder=out/str(n)
+              folder.mkdir(exist_ok=True,parents=True)
+              for k in ['word/document.xml','word/_rels/document.xml.rels']:
+                  (folder/Path(k).name).write_bytes(z.read(k))
+              for k in z.namelist():
+                  if k.startswith('word/media/'):
+                      try:
+                          im=Image.open(io.BytesIO(z.read(k)))
+                          im.thumbnail((1300,1100))
+                          im.save(folder/(Path(k).name+'.webp'),quality=92,method=1)
+                      except Exception as e: print(e)
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: previews
-          path: /tmp/check*.jpg
+
       - uses: actions/upload-artifact@v4
         with:
           name: assembly2
